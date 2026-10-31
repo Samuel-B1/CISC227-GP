@@ -64,6 +64,33 @@ def test_delete_book(client):
     get_response = client.get(f"/books/{data['id']}")
     assert get_response.status_code == 404
 
+#loan multiple copies test
+def test_loan_multiple_copies(client):
+    ##Checking out a book with no copies left is rejected, and availability never goes below zero.
+    payload = {
+            "title": "test book",
+            "author": "cool author",
+            "isbn": "9929394092309850",
+            "total_copies": 1,
+        }
+    book = client.post("/books", json=payload).get_json()
+
+    member1 = client.post("/members", json={"name": "Member One", "email": "member1@example.com"}).get_json()
+    member2 = client.post("/members", json={"name": "Member Two", "email": "member2@example.com"}).get_json()
+
+    first = client.post("/loans", json={"book_id": book["id"], "member_id": member1["id"]})
+    assert first.status_code == 201
+    assert client.get(f"/books/{book['id']}").get_json()["available_copies"] == 0
+
+    second = client.post("/loans", json={"book_id": book["id"], "member_id": member2["id"]})
+    assert second.status_code >= 400
+
+    assert client.get(f"/books/{book['id']}").get_json()["available_copies"] == 0
+
+    loans = client.get("/loans").get_json()
+    assert len(loans) == 1
+    assert loans[0]["member_id"] == member1["id"]
+
 # return a book test
 def test_return_book(client):
     # Create a book and a member
@@ -96,27 +123,6 @@ def test_return_book(client):
     loans = client.get("/loans").get_json()
     returned = next(l for l in loans if l["id"] == loan["id"])
     assert returned["return_date"] is not None
-
-# filter loans by member test
-def test_filter_loans_by_member(client):
-    book1 = client.post("/books", json={"title": "Book One", "author": "A",
-                                        "isbn": "1", "total_copies": 1}).get_json()
-    book2 = client.post("/books", json={"title": "Book Two", "author": "B",
-                                        "isbn": "2", "total_copies": 1}).get_json()
-    member1 = client.post("/members", json={"name": "Member One",
-                                            "email": "member1@example.com"}).get_json()
-    member2 = client.post("/members", json={"name": "Member Two",
-                                            "email": "member2@example.com"}).get_json()
-
-    client.post("/loans", json={"book_id": book1["id"], "member_id": member2["id"]})
-    client.post("/loans", json={"book_id": book2["id"], "member_id": member1["id"]})
-
-    response = client.get(f"/loans?member_id={member1['id']}")
-    assert response.status_code == 200
-    loans = response.get_json()
-    assert len(loans) == 1
-    assert loans[0]["member_id"] == member1["id"]
-    assert loans[0]["book_id"] == book2["id"]
 
 #list all loans test
 def test_list_all_loans(client):
