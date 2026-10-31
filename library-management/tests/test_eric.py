@@ -74,3 +74,65 @@ def test_view_member(client):
     response = client.get("/members/999")
 
     assert response.status_code == 404
+
+
+def test_delete_member(client):
+    """Test that a member can be deleted."""
+
+    response = client.post("/members", json={
+        "name": "John Smith",
+        "email": "john@example.com"
+    })
+
+    member_id = response.get_json()["id"]
+
+    response = client.delete(f"/members/{member_id}")
+
+    assert response.status_code == 204
+
+    response = client.get(f"/members/{member_id}")
+
+    assert response.status_code == 404
+
+    response = client.get("/members")
+
+    assert response.get_json() == []
+
+
+def test_checkout_book(client):
+    """Test that checking out a book creates a loan and reduces availability."""
+
+    response = client.post("/books", json={
+        "title": "Python Basics",
+        "author": "John Doe",
+        "isbn": "123456789",
+        "total_copies": 2
+    })
+
+    book_id = response.get_json()["id"]
+
+    response = client.post("/members", json={
+        "name": "John Smith",
+        "email": "john@example.com"
+    })
+
+    member_id = response.get_json()["id"]
+
+    response = client.post("/loans", json={
+        "book_id": book_id,
+        "member_id": member_id
+    })
+
+    assert response.status_code == 201
+
+    loan = response.get_json()
+
+    assert loan["book_id"] == book_id
+    assert loan["member_id"] == member_id
+    assert loan["return_date"] is None
+
+    response = client.get(f"/books/{book_id}")
+
+    book = response.get_json()
+
+    assert book["available_copies"] == 1
