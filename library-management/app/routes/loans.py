@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from enum import member
 
 from flask import Blueprint, jsonify, request
 
@@ -31,6 +32,12 @@ def checkout_book():
      ## loaning too many copies fix here ------------------------------------------------------------------------------------------------------------------------------------------------------
     if book.available_copies < 1:
         return jsonify({"error": "No copies available"}), 409
+
+    member = store.members.get(data["member_id"])
+
+    if member is None:
+        return jsonify({"error": "Member not found"}), 404
+
     book.available_copies -= 1
 
     loan_id = store.next_id("loan")
