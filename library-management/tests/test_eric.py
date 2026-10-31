@@ -137,8 +137,6 @@ def test_checkout_book(client):
 
     assert book["available_copies"] == 1
 
-
-
 def test_checkout_nonexistent_book(client):
     """Test that checking out a nonexistent book returns 404."""
 
@@ -158,3 +156,49 @@ def test_checkout_nonexistent_book(client):
 
     data = response.get_json()
     assert data["error"] == "Book not found"
+
+def test_checkout_nonexistent_member(client):
+    #create a valid book
+    book = client.post("/books", json={
+        "title": "Python Basics",
+        "author": "Test Author",
+        "isbn": "9781234567890",
+        "total_copies": 2
+    }).get_json()
+
+    response = client.post("/loans", json={
+        "book_id": book["id"],
+        "member_id": 999
+    })
+
+    assert response.status_code == 404
+    assert response.get_json()["error"] == "Member not found"
+
+    book_response = client.get(f"/books/{book['id']}")
+    assert book_response.get_json()["available_copies"] == 2
+    
+def test_checkout_valid_member_after_validation(client):
+    #create a book
+    book = client.post("/books", json={
+        "title": "Learning Python",
+        "author": "Test Author",
+        "isbn": "9781234567891",
+        "total_copies": 2
+    }).get_json()
+
+    member = client.post("/members", json={
+        "name": "Test Member",
+        "email": "testmember@example.com"
+    }).get_json()
+
+    response = client.post("/loans", json={
+        "book_id": book["id"],
+        "member_id": member["id"]
+    })
+
+    assert response.status_code == 201
+    assert response.get_json()["member_id"] == member["id"]
+    assert response.get_json()["book_id"] == book["id"]
+
+    book_response = client.get(f"/books/{book['id']}")
+    assert book_response.get_json()["available_copies"] == 1
