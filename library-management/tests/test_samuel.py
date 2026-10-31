@@ -96,3 +96,42 @@ def test_return_book(client):
     loans = client.get("/loans").get_json()
     returned = next(l for l in loans if l["id"] == loan["id"])
     assert returned["return_date"] is not None
+
+# filter loans by member test
+def test_filter_loans_by_member(client):
+    book1 = client.post("/books", json={"title": "Book One", "author": "A",
+                                        "isbn": "1", "total_copies": 1}).get_json()
+    book2 = client.post("/books", json={"title": "Book Two", "author": "B",
+                                        "isbn": "2", "total_copies": 1}).get_json()
+    member1 = client.post("/members", json={"name": "Member One",
+                                            "email": "member1@example.com"}).get_json()
+    member2 = client.post("/members", json={"name": "Member Two",
+                                            "email": "member2@example.com"}).get_json()
+
+    client.post("/loans", json={"book_id": book1["id"], "member_id": member2["id"]})
+    client.post("/loans", json={"book_id": book2["id"], "member_id": member1["id"]})
+
+    response = client.get(f"/loans?member_id={member1['id']}")
+    assert response.status_code == 200
+    loans = response.get_json()
+    assert len(loans) == 1
+    assert loans[0]["member_id"] == member1["id"]
+    assert loans[0]["book_id"] == book2["id"]
+
+#list all loans test
+def test_list_all_loans(client):
+    book = client.post("/books", json={"title": "Test Book", "author": "Test Author",
+                                       "isbn": "1234567890", "total_copies": 1}).get_json()
+    member = client.post("/members", json={"name": "Test Member",
+                                           "email": "testmember@example.com"}).get_json()
+    client.post("/loans", json={"book_id": book["id"], "member_id": member["id"]})
+
+    response = client.get("/loans")
+    assert response.status_code == 200
+    loans = response.get_json()
+    assert len(loans) == 1
+    assert loans[0]["book_id"] == book["id"]
+    assert loans[0]["member_id"] == member["id"]
+    assert loans[0]["loan_date"] is not None
+    assert loans[0]["due_date"] is not None
+    assert loans[0]["return_date"] is None
