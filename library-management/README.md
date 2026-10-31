@@ -51,8 +51,7 @@ app working without a REST client, and calls the same in-memory store.
 | GET | `/members/<id>` | Get one member |
 | PUT | `/members/<id>` | Update a member |
 | DELETE | `/members/<id>` | Delete a member |
-| POST | `/loans` | Check out a book (`book_id`, `member_id`). Both IDs must exist; returns HTTP 404 if the book or member is not found. |
-| PUT | `/loans/<id>/return` | Return a loaned book |
+| POST | `/loans` | Check out a book (`book_id`, `member_id`). Both IDs must exist; returns HTTP 404 if the book or member is not found. Returns HTTP 409 if the book has no available copies (`available_copies` is 0); no loan is recorded and `available_copies` never goes below 0. || PUT | `/loans/<id>/return` | Return a loaned book |
 | GET | `/loans?member_id=&book_id=` | Look up loans |
 
 ## Tests
