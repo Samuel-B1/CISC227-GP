@@ -90,6 +90,41 @@ def test_loan_multiple_copies(client):
     loans = client.get("/loans").get_json()
     assert len(loans) == 1
     assert loans[0]["member_id"] == member1["id"]
+    
+# checkout limit matches number of copies test
+def test_checkout_limit_matches_total_copies(client):
+    book = client.post("/books", json={"title": "test book", "author": "cool author",
+                                       "isbn": "1", "total_copies": 3}).get_json()
+    members = [client.post("/members", json={"name": f"Member {i}",
+                                             "email": f"member{i}@example.com"}).get_json()
+               for i in range(4)]
+
+    for m in members[:3]:
+        response = client.post("/loans", json={"book_id": book["id"], "member_id": m["id"]})
+        assert response.status_code == 201
+
+    assert client.get(f"/books/{book['id']}").get_json()["available_copies"] == 0
+
+    fourth = client.post("/loans", json={"book_id": book["id"], "member_id": members[3]["id"]})
+    assert fourth.status_code == 409
+    assert fourth.get_json()["error"] == "No copies available"
+    assert len(client.get("/loans").get_json()) == 3
+    
+# checkout with no copies in stock test
+def test_checkout_book_with_zero_copies_rejected(client):
+    book = client.post("/books", json={"title": "test book", "author": "cool author",
+                                       "isbn": "1", "total_copies": 0}).get_json()
+    member = client.post("/members", json={"name": "Member One",
+                                            "email": "member1@example.com"}).get_json()
+
+    assert book["available_copies"] == 0
+
+    response = client.post("/loans", json={"book_id": book["id"], "member_id": member["id"]})
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "No copies available"
+
+    assert client.get(f"/books/{book['id']}").get_json()["available_copies"] == 0
+    assert client.get("/loans").get_json() == []
 
 # return a book test
 def test_return_book(client):

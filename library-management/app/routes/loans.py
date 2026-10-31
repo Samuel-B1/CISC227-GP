@@ -29,6 +29,9 @@ def checkout_book():
     book = store.books.get(data["book_id"])
     if book is None:
         return jsonify({"error": "Book not found"}), 404
+     ## loaning too many copies fix here ------------------------------------------------------------------------------------------------------------------------------------------------------
+    if book.available_copies < 1:
+        return jsonify({"error": "No copies available"}), 409
 
     member = store.members.get(data["member_id"])
 
