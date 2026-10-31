@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from enum import member
 
 from flask import Blueprint, jsonify, request
 
@@ -28,6 +29,11 @@ def checkout_book():
     book = store.books.get(data["book_id"])
     if book is None:
         return jsonify({"error": "Book not found"}), 404
+
+    member = store.members.get(data["member_id"])
+
+    if member is None:
+        return jsonify({"error": "Member not found"}), 404
 
     book.available_copies -= 1
 
