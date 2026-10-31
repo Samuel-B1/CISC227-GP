@@ -136,3 +136,25 @@ def test_checkout_book(client):
     book = response.get_json()
 
     assert book["available_copies"] == 1
+
+
+
+def test_checkout_nonexistent_book(client):
+    """Test that checking out a nonexistent book returns 404."""
+
+    response = client.post("/members", json={
+        "name": "John Smith",
+        "email": "john@example.com"
+    })
+
+    member_id = response.get_json()["id"]
+
+    response = client.post("/loans", json={
+        "book_id": 999,
+        "member_id": member_id
+    })
+
+    assert response.status_code == 404
+
+    data = response.get_json()
+    assert data["error"] == "Book not found"
