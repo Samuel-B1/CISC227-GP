@@ -5,6 +5,8 @@ from flask import Blueprint, jsonify, request
 
 from app import store
 from app.models.loan import Loan, LOAN_PERIOD_DAYS
+import notification_service
+
 
 FINE_PER_DAY = 0.25  # dollars charged per day overdue
 
@@ -48,6 +50,14 @@ def checkout_book():
         due_date=Loan.default_due_date(),
     )
     store.loans[loan_id] = loan
+
+    # Send a confirmation after the checkout succeeds.
+    recipient = member.email
+    subject = "Book Checkout Confirmation"
+    message = f"Your checkout of book {book.id} was successful."
+
+    notification_service.send_notification(recipient, subject, message)
+
     return jsonify(loan.to_dict()), 201
 
 
