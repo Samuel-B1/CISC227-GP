@@ -6,16 +6,16 @@ from app.models.loan import LOAN_PERIOD_DAYS
 from app import store
 from app.models.loan import Loan
 
+#test successful checkout when notification service returns True.
 def test_checkout_notification_success_stub(client, monkeypatch):
-    """Test successful checkout when notification service returns True."""
 
-    # Replace the notification function with a stub that always succeeds.
+    #replace the notification function with a stub that always succeeds.
     monkeypatch.setattr(
         "app.routes.loans.notification_service.send_notification",
         lambda recipient, subject, message: True
     )
 
-    # Create a book.
+    #create a book.
     book = client.post("/books", json={
         "title": "Learning Python",
         "author": "Test Author",
@@ -23,40 +23,38 @@ def test_checkout_notification_success_stub(client, monkeypatch):
         "total_copies": 2
     }).get_json()
 
-    # Create a member.
+    #create a member.
     member = client.post("/members", json={
         "name": "Test Member",
         "email": "testmember@example.com"
     }).get_json()
 
-    # Check out the book.
+    #check out the book.
     response = client.post("/loans", json={
         "book_id": book["id"],
         "member_id": member["id"]
     })
 
-    # Verify the checkout succeeded.
+    #verify the checkout succeeded.
     assert response.status_code == 201
 
     loan = response.get_json()
     assert loan["book_id"] == book["id"]
     assert loan["member_id"] == member["id"]
 
-    # Verify the book's available copies decreased.
+    #verify the book's available copies decreased.
     book_response = client.get(f"/books/{book['id']}")
     assert book_response.get_json()["available_copies"] == 1
 
-
+#verify checkout sends the correct notification details.
 def test_checkout_notification_success_mock(client):
-    """Verify checkout sends the correct notification details."""
 
-    # Replace the notification function with a mock.
+    #replace the notification function with a mock.
     with patch(
         "app.routes.loans.notification_service.send_notification",
         return_value=True
     ) as mock_send:
 
-        # Create a book.
         book = client.post("/books", json={
             "title": "Learning Python",
             "author": "Test Author",
@@ -64,34 +62,36 @@ def test_checkout_notification_success_mock(client):
             "total_copies": 2
         }).get_json()
 
-        # Create a member.
         member = client.post("/members", json={
             "name": "Test Member",
             "email": "testmember@example.com"
         }).get_json()
 
-        # Check out the book.
         response = client.post("/loans", json={
             "book_id": book["id"],
             "member_id": member["id"]
         })
 
-        # Verify the checkout succeeded and created the correct loan.
+        #verify the checkout succeeded and created the correct loan.
         assert response.status_code == 201
 
         loan = response.get_json()
         assert loan["book_id"] == book["id"]
         assert loan["member_id"] == member["id"]
 
-        # Verify the notification was sent exactly once.
+        #verify the notification was sent exactly once.
         mock_send.assert_called_once_with(
             "testmember@example.com",
             "Book Checkout Confirmation",
             f"Your checkout of book {book['id']} was successful."
         )
         
+        #confirm checkout updated the book's available copies.
+        book_response = client.get(f"/books/{book['id']}")
+        assert book_response.get_json()["available_copies"] == 1
+
+#test updating an existing book.   
 def test_update_book_success(client):
-    """Test updating an existing book."""
 
     book = client.post("/books", json={
         "title": "Python Basics",
@@ -117,9 +117,8 @@ def test_update_book_success(client):
     assert updated_book["total_copies"] == 3
     assert updated_book["available_copies"] == 3
 
-
+#test updating a book that does not exist.
 def test_update_book_not_found(client):
-    """Test updating a book that does not exist."""
 
     response = client.put("/books/9999", json={
         "title": "Unknown Book"
@@ -128,9 +127,8 @@ def test_update_book_not_found(client):
     assert response.status_code == 404
     assert response.get_json()["error"] == "Book not found"
 
-
+#test that updating one field preserves the other fields
 def test_update_book_partial(client):
-    """Test that updating one field preserves the other fields."""
 
     book = client.post("/books", json={
         "title": "Python Basics",
@@ -151,9 +149,9 @@ def test_update_book_partial(client):
     assert updated_book["isbn"] == "123456789"
     assert updated_book["total_copies"] == 2
     assert updated_book["available_copies"] == 2
-    
+
+#test that renewing an active loan extends its due date
 def test_renew_loan_success(client):
-    """Test that renewing an active loan extends its due date."""
 
     book = client.post("/books", json={
         "title": "Python Basics",
@@ -186,18 +184,16 @@ def test_renew_loan_success(client):
     assert new_due_date == original_due_date + timedelta(days=LOAN_PERIOD_DAYS)
     assert renewed_loan["return_date"] is None
 
-
+#test renewing a loan that does not exist.
 def test_renew_loan_not_found(client):
-    """Test renewing a loan that does not exist."""
 
     response = client.put("/loans/9999/renew")
 
     assert response.status_code == 404
     assert response.get_json()["error"] == "Loan not found"
 
-
+#test that a returned loan cannot be renewed.
 def test_renew_loan_already_returned(client):
-    """Test that a returned loan cannot be renewed."""
 
     book = client.post("/books", json={
         "title": "Python Basics",
@@ -220,7 +216,7 @@ def test_renew_loan_already_returned(client):
     loan = checkout.get_json()
     original_due_date = loan["due_date"]
 
-    # Return the book before trying to renew it.
+    #return the book before trying to renew it.
     returned = client.put(f"/loans/{loan['id']}/return")
     assert returned.status_code == 200
 
@@ -229,12 +225,11 @@ def test_renew_loan_already_returned(client):
     assert response.status_code == 400
     assert response.get_json()["error"] == "Loan already returned"
 
-    # Confirm that the failed renewal did not change the due date.
-    from app import store
+    #confirm that the failed renewal did not change the due date.
     assert store.loans[loan["id"]].due_date.isoformat() == original_due_date
-    
+
+#test updating an existing member.
 def test_update_member_success(client):
-    """Test updating an existing member."""
 
     member = client.post("/members", json={
         "name": "John Smith",
@@ -253,9 +248,8 @@ def test_update_member_success(client):
     assert updated_member["name"] == "John Doe"
     assert updated_member["email"] == "john.doe@example.com"
 
-
+#test updating a member that does not exist.
 def test_update_member_not_found(client):
-    """Test updating a member that does not exist."""
 
     response = client.put("/members/9999", json={
         "name": "Unknown Member"
@@ -264,9 +258,8 @@ def test_update_member_not_found(client):
     assert response.status_code == 404
     assert response.get_json()["error"] == "Member not found"
 
-
+#test that updating only the name preserves the email.
 def test_update_member_partial(client):
-    """Test that updating only the name preserves the email."""
 
     member = client.post("/members", json={
         "name": "John Smith",
@@ -282,18 +275,18 @@ def test_update_member_partial(client):
     updated_member = response.get_json()
     assert updated_member["name"] == "John Doe"
     assert updated_member["email"] == "john@example.com"
-    
+
+
+#test requesting a fine for a nonexistent loan.
 def test_get_fine_not_found(client):
-    """Test requesting a fine for a nonexistent loan."""
 
     response = client.get("/loans/9999/fine")
 
     assert response.status_code == 404
     assert response.get_json()["error"] == "Loan not found"
 
-
+#test that a loan with a future due date has no fine.
 def test_get_fine_not_overdue(client):
-    """Test that a loan with a future due date has no fine."""
 
     loan = Loan(
         id=100,
@@ -309,9 +302,8 @@ def test_get_fine_not_overdue(client):
     assert response.get_json()["loan_id"] == 100
     assert response.get_json()["fine_amount"] == 0.0
 
-
+#test the fine for a book overdue by four days.
 def test_get_fine_overdue(client):
-    """Test the fine for a book overdue by four days."""
 
     loan = Loan(
         id=101,
@@ -326,9 +318,9 @@ def test_get_fine_overdue(client):
     assert response.status_code == 200
     assert response.get_json()["loan_id"] == 101
     assert response.get_json()["fine_amount"] == 1.0
-    
+
+#test that a returned loan's fine stops on its return date.
 def test_get_fine_returned_loan(client):
-    """Test that a returned loan's fine stops on its return date."""
 
     loan = Loan(
         id=102,
