@@ -97,7 +97,7 @@ def get_fine(loan_id):
     # BUG: always uses date.today() as the end date, even when the book has
     # already been returned. A returned loan should use loan.return_date so
     # the fine is fixed at the moment of return — but that line is missing here.
-    end_date = date.today()
+    end_date = loan.return_date if loan.return_date is not None else date.today()
     days_overdue = max(0, (end_date - loan.due_date).days)
     fine_amount = round(days_overdue * FINE_PER_DAY, 2)
 
