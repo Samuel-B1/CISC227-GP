@@ -5,6 +5,8 @@ from flask import Blueprint, jsonify, request
 
 from app import store
 from app.models.loan import Loan, LOAN_PERIOD_DAYS
+import notification_service
+
 
 FINE_PER_DAY = 0.25  # dollars charged per day overdue
 
@@ -48,6 +50,14 @@ def checkout_book():
         due_date=Loan.default_due_date(),
     )
     store.loans[loan_id] = loan
+
+    # Send a confirmation after the checkout succeeds.
+    recipient = member.email
+    subject = "Book Checkout Confirmation"
+    message = f"Your checkout of book {book.id} was successful."
+
+    notification_service.send_notification(recipient, subject, message)
+
     return jsonify(loan.to_dict()), 201
 
 
@@ -87,7 +97,7 @@ def get_fine(loan_id):
     # BUG: always uses date.today() as the end date, even when the book has
     # already been returned. A returned loan should use loan.return_date so
     # the fine is fixed at the moment of return — but that line is missing here.
-    end_date = date.today()
+    end_date = loan.return_date if loan.return_date is not None else date.today()
     days_overdue = max(0, (end_date - loan.due_date).days)
     fine_amount = round(days_overdue * FINE_PER_DAY, 2)
 
