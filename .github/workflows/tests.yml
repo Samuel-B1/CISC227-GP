@@ -1,6 +1,6 @@
 name: testing
 
-# Event in which the yml file is used
+# event in which the yml file is used
 on:
   push:
   pull_request:
@@ -11,27 +11,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    # sets working dir for run commands
+    # sets working directory for run commands
     defaults:
       run:
         working-directory: library-management
-    
+
     steps:
       - name: Check out code
         uses: actions/checkout@v4
 
-      # sets up python  
+      # sets up Python
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
-          python-version: '3.11' 
-      
-      # installs and updates python dependencies
+          python-version: '3.11'
+
+      # installs Python dependencies
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      # runs tests
+      # runs existing tests with coverage
       - name: Run tests
-        run: python -m pytest -v --cov=app --cov-report=term-missing --cov-fail-under=90
+        run: python -m pytest -v --ignore=tests/e2e --cov=app --cov-report=term-missing --cov-fail-under=90
+
+      # installs Chromium for Playwright
+      - name: Install Playwright browser
+        run: python -m playwright install --with-deps chromium
+
+      # starts Flask and runs E2E tests
+      - name: Run E2E tests
+        run: |
+          python -m flask --app app run --host=127.0.0.1 --port=5000 &
+          for i in {1..30}; do
+            if curl -fs http://127.0.0.1:5000/ > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fs http://127.0.0.1:5000/ > /dev/null
+          python -m pytest tests/e2e -v

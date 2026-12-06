@@ -56,6 +56,71 @@ app working without a REST client, and calls the same in-memory store.
 
 ## Tests
 
+### Unit and Integration Tests
+
+Run the existing tests with code coverage:
+
 ```bash
-pytest
+python -m pytest -v --ignore=tests/e2e --cov=app --cov-report=term-missing --cov-fail-under=90
 ```
+
+### End-to-End (E2E) Tests
+
+Install the required dependencies and Playwright browser:
+
+```bash
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+```
+
+Start the Flask application in one terminal:
+
+```bash
+python run.py
+```
+
+In a separate terminal, run the E2E tests:
+
+```bash
+python -m pytest tests/e2e -v --headed
+```
+
+The E2E tests cover:
+- Adding a member successfully.
+- Adding a book successfully.
+- Attempting to check out an unavailable book.
+- Attempting to check out a nonexistent book.
+
+### Docker
+
+Ensure Docker Desktop is installed and running.
+
+Build the Docker image:
+
+```bash
+docker build -t cisc327-a4 .
+```
+
+Run the Docker container:
+
+```bash
+docker run --rm -p 5000:5000 cisc327-a4
+```
+
+Open http://127.0.0.1:5000/ in a web browser.
+
+With the Docker container running, execute the E2E tests
+from a separate terminal:
+
+```bash
+python -m pytest tests/e2e -v --headed
+```
+
+Stop the container using Ctrl+C.
+
+### Continuous Integration
+
+GitHub Actions automatically runs the existing tests
+with a minimum code coverage requirement of 90%,
+installs Chromium, starts the Flask application,
+and executes the E2E tests.
