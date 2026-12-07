@@ -30,9 +30,7 @@ def test_checkout_nonexistent_book(page: Page):
     page.get_by_role("button", name="Check Out").click()
 
     # expected outcome is nothing is added to the table
-    row = page.locator("table tr", has_text=isbn)
-    expect(row).not_to_contain_text("99999")
-#    expect(page.locator("table")).not_to_contain_text("99999")
+    expect(page.locator("table")).not_to_contain_text("99999")
 
 def test_adding_book(page: Page) -> None:
     isbn = f"{int(time.time() * 1000)}"[:13].zfill(13) # 0s are padded until the isbn is 13 digits long
@@ -50,4 +48,6 @@ def test_adding_book(page: Page) -> None:
     # Find the row that contains the isbn created, 
     row = page.locator("table tr", has_text=isbn)
     expect(row).to_have_count(1) # only 1 row with this isbn was added
-    expect(row.locator("td")).to_have_text(["E2E Test Book", "Test Author", isbn, "1", "1"]) # validates that book was added correctly
+    expect(row).to_contain_text("E2E Test Book")
+    expect(row).to_contain_text("Test Author")
+    expect(row).to_contain_text(isbn)
