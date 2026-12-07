@@ -15,6 +15,7 @@ def test_checkout_nonexistent_book(page: Page):
     expect(page.locator("table")).to_contain_text(email)   # verify that member exists
 
     # Looking up member ID
+    member_id = None
     members = page.request.get(BASE + "/members").json()
     for m in members:
         if m["email"] == email:
@@ -34,13 +35,14 @@ def test_checkout_nonexistent_book(page: Page):
 def test_adding_book(page: Page) -> None:
     isbn = f"{int(time.time() * 1000)}"[:13].zfill(13) # 0s are padded until the isbn is 13 digits long
     
+    page.goto(BASE + "/")
     page.get_by_role("link", name="Manage Books").click()
     page.get_by_role("textbox", name="Title").click()
     page.get_by_role("textbox", name="Title").fill("E2E Test Book")
     page.get_by_role("textbox", name="Author").click()
     page.get_by_role("textbox", name="Author").fill("Test Author")
     page.get_by_role("textbox", name="ISBN").click()
-    page.get_by_role("textbox", name="ISBN").fill(ISBN)
+    page.get_by_role("textbox", name="ISBN").fill(isbn)
     page.get_by_role("button", name="Add Book").click()
     
     # Find the row that contains the isbn created, 
