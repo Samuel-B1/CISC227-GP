@@ -1,5 +1,5 @@
 import time
-from playwright.sync_api import Page, Playwright, expect, sync_playwright
+from playwright.sync_api import Page, expect
 
 BASE = "http://127.0.0.1:5000"
 
