@@ -61,7 +61,7 @@ def loans_page():
         book_id = int(request.form["book_id"])
         member_id = int(request.form["member_id"])
         book = store.books.get(book_id)
-        if book is not None:
+        if book is not None and book.available_copies > 0:
             book.available_copies -= 1
             loan_id = store.next_id("loan")
             loan = Loan(
